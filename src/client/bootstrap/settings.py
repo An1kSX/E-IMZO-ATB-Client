@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 LOGGER = logging.getLogger(__name__)
+DEFAULT_API_EIMZO_URL = "http://172.16.10.66:7000"
 
 
 @dataclass(frozen=True, slots=True)

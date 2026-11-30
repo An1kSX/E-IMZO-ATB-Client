@@ -8,7 +8,7 @@ from typing import Callable
 from urllib.parse import urlparse
 
 from client.bootstrap.dotenv import load_dotenv
-from client.bootstrap.settings import AppSettings, AppSettingsStore
+from client.bootstrap.settings import DEFAULT_API_EIMZO_URL, AppSettings, AppSettingsStore
 from client.ui import prompt_api_base_url
 
 LOGGER = logging.getLogger(__name__)
@@ -48,21 +48,11 @@ class AppConfig:
     auto_update_check_interval_seconds: float = 900.0
 
     @classmethod
-    def from_env(
-        cls,
-        *,
-        prompt_api_url: Callable[[str | None, str | None], str | None] | None = None,
-    ) -> "AppConfig":
+    def from_env(cls) -> "AppConfig":
         load_dotenv()
         runtime_dir = _build_runtime_dir()
-        settings_store = AppSettingsStore(runtime_dir)
-        settings = settings_store.load()
-        api_eimzo_url = _resolve_api_eimzo_url(
-            runtime_dir=runtime_dir,
-            settings=settings,
-            settings_store=settings_store,
-            prompt_api_url=prompt_api_url or _prompt_api_url,
-        )
+        settings = AppSettingsStore(runtime_dir).load()
+        api_eimzo_url = _resolve_api_eimzo_url(settings)
         config = cls(
             api_eimzo_url=api_eimzo_url,
             api_eimzo_path_prefix=_normalize_api_path_prefix(os.getenv("API_EIMZO_PATH_PREFIX", "")),
@@ -164,13 +154,7 @@ def _build_log_dir(runtime_dir: Path) -> Path:
     return runtime_dir / "logs"
 
 
-def _resolve_api_eimzo_url(
-    *,
-    runtime_dir: Path,
-    settings: AppSettings,
-    settings_store: AppSettingsStore,
-    prompt_api_url: Callable[[str | None, str | None], str | None],
-) -> str:
+def _resolve_api_eimzo_url(settings: AppSettings) -> str:
     env_value = os.getenv("API_EIMZO_URL")
     if env_value:
         normalized_url = _normalize_api_base_url(env_value, source="API_EIMZO_URL")
@@ -185,16 +169,8 @@ def _resolve_api_eimzo_url(
         except ConfigurationError:
             pass
 
-    normalized_url = _prompt_and_persist_api_eimzo_url(
-        runtime_dir=runtime_dir,
-        current_value=settings.api_eimzo_url,
-        duplicate_key_filter_enabled=settings.duplicate_key_filter_enabled,
-        settings_store=settings_store,
-        prompt_api_url=prompt_api_url,
-    )
-    if normalized_url is None:
-        raise ConfigurationError("API_EIMZO_URL is required.")
-    return normalized_url
+    LOGGER.info("Using default E-IMZO API URL: %s", DEFAULT_API_EIMZO_URL)
+    return DEFAULT_API_EIMZO_URL
 
 
 def _prompt_api_url(initial_value: str | None, error_message: str | None) -> str | None:

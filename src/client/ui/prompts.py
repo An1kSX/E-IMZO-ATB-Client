@@ -10,6 +10,7 @@ import threading
 from typing import Protocol
 import weakref
 
+from client.bootstrap.settings import DEFAULT_API_EIMZO_URL
 from client.domain.commands import ProxyCommand
 
 LOGGER = logging.getLogger(__name__)
@@ -771,7 +772,7 @@ def _show_api_base_url_dialog(
 
     class ApiBaseUrlDialog(simpledialog.Dialog):
         def __init__(self, parent: tk.Misc) -> None:
-            self._url_var = tk.StringVar(value=initial_value or "")
+            self._url_var = tk.StringVar(value=initial_value or DEFAULT_API_EIMZO_URL)
             self._validation_message_var = tk.StringVar(value=error_message or "")
             self.result = None
             super().__init__(parent, title="Настройка E-IMZO API")
@@ -792,7 +793,7 @@ def _show_api_base_url_dialog(
             ).grid(row=0, column=0, sticky="w")
             ttk.Label(
                 container,
-                text="Пример: http://172.16.10.66:7000",
+                text=f"По умолчанию: {DEFAULT_API_EIMZO_URL}",
                 padding=(0, 8, 0, 0),
             ).grid(row=1, column=0, sticky="w")
 
@@ -833,17 +834,8 @@ def _show_api_base_url_dialog(
             self.bind("<Return>", self.ok)
             self.bind("<Escape>", self.cancel)
 
-        def validate(self) -> bool:
-            url = self._url_var.get().strip()
-            if url:
-                return True
-
-            self._validation_message_var.set("Введите URL E-IMZO API или нажмите «Отменить».")
-            self.bell()
-            return False
-
         def apply(self) -> None:
-            self.result = self._url_var.get().strip()
+            self.result = self._url_var.get().strip() or DEFAULT_API_EIMZO_URL
 
     return _run_dialog(dialog_factory=ApiBaseUrlDialog)
 
